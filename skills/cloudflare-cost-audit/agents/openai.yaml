@@ -1,0 +1,4 @@
+interface:
+  display_name: "Cloudflare Cost Audit"
+  short_description: "Trace Cloudflare spending to projects and routes"
+  default_prompt: "Use $cloudflare-cost-audit to explain my Cloudflare bill, check budget risk and rank safe savings across projects."
