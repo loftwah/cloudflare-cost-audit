@@ -37,6 +37,8 @@ The 9 December invoice came to US$27.52. Workers CPU accounted for US$20.78. R2 
 
 We marked arrivals from the old gallery and checked them at the edge before rendering the new page. We also restricted bulk AI crawlers on expensive routes. Then we checked the whole account.
 
+**Why did the first count go up while the others fell?** The first row counts every request to the old URL. Cloudflare can reply with the new address at the edge, so one incoming request can mean zero Worker requests. Following the redirect makes a separate request to Maestro. The remaining rows cover Workers across all projects, including any work at the destination.
+
 | 27 December 2026, UTC | 01:13–01:58 | 02:03–02:48 |
 | --- | ---: | ---: |
 | Edge requests to the old gallery | 27,130 | 107,749 |
@@ -44,7 +46,7 @@ We marked arrivals from the old gallery and checked them at the edge before rend
 | Workers CPU across the account | 4,184 s | 306 s |
 | Estimated request and CPU cost in US cents | 9.73¢ | 0.83¢ |
 
-**The old URL got nearly four times as many requests while account-wide Workers CPU fell 92.7%.** Cloudflare can serve a redirect at the edge without invoking a Worker. The two counts measure different things.
+**The old URL got nearly four times as many requests while account-wide Workers CPU fell 92.7%.** Every request to the old URL in the second sample received a redirect. The samples don’t tell us why more requests arrived.
 
 The estimated cost fell 91.4% between these 45-minute samples. Other traffic varied too. The monthly bill includes fees and allowances that this comparison leaves out.
 
