@@ -7,7 +7,7 @@
 
 **Which Worker ran up the bill?** Find the script, follow the traffic to a route and check where the work went after you changed it.
 
-[Copy the audit prompt](#audit-my-cloudflare-bill) · [Run the CLI](#run-the-cli) · [Install the skill](#install-the-skill) · [Read the field notes](https://maestro.loftwah.com/articles/cloudflare-cost-audit)
+[Copy the audit prompt](#audit-my-cloudflare-bill) · [Run the CLI](#run-the-cli) · [Install the skill](#install-the-skill) · [See the results](#what-the-audit-found)
 
 ## Audit my Cloudflare bill
 
@@ -31,20 +31,24 @@ the result across both ends of the redirect. Stop before applying it.
 
 **Prefer to run it yourself?** [Get the terminal summary](#run-the-cli) with Python 3.10 or later. The collector uses the standard library and makes read-only requests.
 
-## What to look for
+## What the audit found
 
-Here’s a made-up hour of traffic.
+The 9 December invoice came to US$27.52. Workers CPU accounted for US$20.78. R2 storage cost US$0.84. An old gallery was still rebuilding the page on every visit. Redirecting it sent the crawlers straight to Maestro, where the work started up again.
 
-```text
-Workers Standard estimates before allowances (top 10 by event type)
-       USD     Requests   Errors   Mean ms  Worker / event
-    0.1900      100,000        0     80.00  old-gallery / fetch
-    0.1280      400,000        0      1.00  storefront / fetch
-```
+We marked arrivals from the old gallery and checked them at the edge before rendering the new page. We also restricted bulk AI crawlers on expensive routes. Then we checked the whole account.
 
-The storefront got four times the traffic. The gallery cost more because each request used 80 times as much CPU. Check the gallery’s busiest paths first. If you redirect one, measure the destination too. A crawler can follow the redirect and run the same expensive query somewhere else.
+| 27 December 2026, UTC | 01:13–01:58 | 02:03–02:48 |
+| --- | ---: | ---: |
+| Edge requests to the old gallery | 27,130 | 107,749 |
+| Worker requests across the account | 45,398 | 7,444 |
+| Workers CPU across the account | 4,184 s | 306 s |
+| Estimated request and CPU cost in US cents | 9.73¢ | 0.83¢ |
 
-That happened when we moved a gallery to Maestro. The old Worker got quieter and the new one got busier. [Follow the redirect through both Workers](https://maestro.loftwah.com/articles/cloudflare-cost-audit).
+**The old URL got nearly four times as many requests while account-wide Workers CPU fell 92.7%.** Cloudflare can serve a redirect at the edge without invoking a Worker. The two counts measure different things.
+
+The estimated cost fell 91.4% between these 45-minute samples. Other traffic varied too. The monthly bill includes fees and allowances that this comparison leaves out.
+
+[Check the two samples](docs/gallery.csv) using [Workers Standard rates](https://developers.cloudflare.com/workers/platform/pricing/). Multiply requests by US$0.30 and CPU milliseconds by US$0.02, add them and divide by one million. [Read the original prompts and the investigation on Maestro](https://maestro.loftwah.com/articles/cloudflare-cost-audit).
 
 ## Run the CLI
 
