@@ -1,11 +1,35 @@
+[![Cloudflare Cost Audit. A raccoon in a pinstripe suit grabs a receipt streaming from a cloud.](docs/cloudflare-cost-audit.jpg)](#audit-my-cloudflare-bill)
+
 # Cloudflare Cost Audit
 
 [![Checks](https://github.com/loftwah/cloudflare-cost-audit/actions/workflows/check.yml/badge.svg)](https://github.com/loftwah/cloudflare-cost-audit/actions/workflows/check.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Which Worker pushed up your Cloudflare bill? Find the expensive script, trace traffic to a route and check whether a fix actually reduced cost.
+**Which Worker ran up the bill?** Find the script, follow the traffic to a route and check where the work went after you changed it.
 
-Run the Python CLI on its own or install the [agent skill](skills/cloudflare-cost-audit/SKILL.md). Both use the same read-only collector. Python 3.10+ is all you need to run it.
+[Copy the audit prompt](#audit-my-cloudflare-bill) · [Run the CLI](#run-the-cli) · [Install the skill](#install-the-skill) · [Read the field notes](https://maestro.loftwah.com/articles/cloudflare-cost-audit)
+
+## Audit my Cloudflare bill
+
+Copy the block below into a coding agent that can read GitHub and run Python locally. You can try it before installing the skill. Keep credentials in your environment and check how your agent handles private output.
+
+```text
+Use Cloudflare Cost Audit v1.0.0 from
+https://github.com/loftwah/cloudflare-cost-audit/tree/v1.0.0
+Review the skill and collector first. Confirm the account with me.
+Use only existing, authorised read access. Never ask me to paste secrets.
+Keep raw reports local. Make no changes.
+
+What drove my Cloudflare bill? Separate fixed fees, posted usage and
+estimates. Tell me how current each meter is and what you couldn't read.
+Rank Workers by CPU and requests. Trace the biggest cost to a route
+if the evidence allows. Check old URLs and redirect destinations.
+
+Give me the safest first fix, what it could break and how to measure
+the result across both ends of the redirect. Stop before applying it.
+```
+
+**Prefer to run it yourself?** [Get the terminal summary](#run-the-cli) with Python 3.10 or later. The collector uses the standard library and makes read-only requests.
 
 ## What to look for
 
@@ -19,6 +43,8 @@ Workers Standard estimates before allowances (top 10 by event type)
 ```
 
 The storefront got four times the traffic. The gallery cost more because each request used 80 times as much CPU. Check the gallery’s busiest paths first. If you redirect one, measure the destination too. A crawler can follow the redirect and run the same expensive query somewhere else.
+
+That happened when we moved a gallery to Maestro. The old Worker got quieter and the new one got busier. [Follow the redirect through both Workers](https://maestro.loftwah.com/articles/cloudflare-cost-audit).
 
 ## Run the CLI
 
@@ -70,7 +96,7 @@ Billing covers the current cycle even when you select an earlier analytics windo
 
 ## Install the skill
 
-From the repository root, copy just the skill directory into your agent’s skills folder. For Codex on macOS or Linux, this command preserves an existing installation.
+After [cloning this repository](#run-the-cli), copy just the [skill directory](skills/cloudflare-cost-audit/SKILL.md) into your agent’s skills folder. For Codex on macOS or Linux, this command preserves an existing installation.
 
 ```sh
 skills_dir="${CODEX_HOME:-$HOME/.codex}/skills"
@@ -80,6 +106,10 @@ test ! -e "$skills_dir/cloudflare-cost-audit" && cp -R skills/cloudflare-cost-au
 
 Start a new session and try `Use $cloudflare-cost-audit to find what changed on my Cloudflare bill and rank safe savings.`
 
-Review your agent’s data handling before sharing private reports. You can run the CLI independently and keep the output local.
+## Where this came from
+
+[Maestro](https://maestro.loftwah.com) lets you build and run apps on your own Cloudflare account. Try [Spin](https://spin.loftwah.com) to put a few choices on a wheel and let it pick. Spin has its own hostname and shares a Worker with Maestro. That’s why the audit lets you look at both scripts and hostnames.
+
+[Get the cover art on Maestro Share](https://maestro.loftwah.com/share?tag=cloudflare-cost-audit) · [Download v1.0.0](https://github.com/loftwah/cloudflare-cost-audit/releases/tag/v1.0.0)
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT licence](LICENSE)
