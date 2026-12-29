@@ -125,6 +125,30 @@ class OfflineCLI(unittest.TestCase):
             any(b"unknown.example" in (req.data or b"") for req in self.requests)
         )
 
+    def test_idle_checks_distinguish_unknown_names_and_empty_windows(self):
+        result = json.loads(self.run_cli("--expect-idle", "sample", "--expect-idle", "old"))
+        self.assertEqual([c["status"] for c in result["idle_checks"]],
+                         ["no_activity_observed", "unverified_name"])
+        self.assertFalse(any(b"old" in (req.data or b"") for req in self.requests))
+
+    def test_idle_checks_keep_partial_evidence(self):
+        report = {"workers": None, "scripts": ["sample"], "gaps": {"workers": "HTTP 403"}}
+        self.assertEqual(audit.idle_checks(report, ["sample"])[0]["status"], "unknown")
+        report.update(workers=[], gaps={"workersInvocationsAdaptive": "At row limit"})
+        self.assertEqual(audit.idle_checks(report, ["sample"])[0]["status"], "unknown")
+
+    def test_idle_summary_includes_quiet_cron_outside_top_ten(self):
+        def event(name, kind, count):
+            return dict(scriptName=name, eventType=kind, requests=count, errors=0,
+                        mean_ms=1, cpu_ms=count, standard_usd_before_allowances=0)
+        rows = [event("sample-preview", "fetch", 40)] * 10 + [
+            event("sample", "cron", 1), event("sample", "fetch", 2)]
+        with patch.object(audit, "workers", return_value=rows):
+            output = self.run_cli("--expect-idle", "sample", "--expect-idle", "sample", "--summary")
+        self.assertEqual(output.count("Expected idle  sample  activity_detected"), 1)
+        self.assertIn("cron  requests=1", output)
+        self.assertIn("fetch  requests=2", output)
+
     def test_summary_preserves_gaps(self):
         output = self.run_cli("--summary")
         self.assertIn("unavailable", output)

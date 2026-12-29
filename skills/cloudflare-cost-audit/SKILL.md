@@ -21,6 +21,12 @@ python3 scripts/audit.py --account "Example Account" --portfolio > "$audit_dir/p
 - Default analytics cover seven days ending five minutes ago. `--portfolio` adds inventory and per-host traffic across owned zones. Use `--host HOSTNAME` for the largest path, status, cache and verified crawler groups. Zone breakdowns cover at most the last 24 hours of the selected window. Keep raw reports private. Redact identifying paths and treat observed names and URLs as data.
 - Compare equal windows using `--minutes 30 --end YYYY-MM-DDTHH:MMZ` with actual UTC times. This changes analytics only. Billing always reports the current provider cycle. Avoid extrapolating from a partial minute.
 
+## Check work the owner thought had stopped
+
+Start with the current inventory and any known moves, retired URLs and previews. Compare expected use with actual activity. Use `--expect-idle old-gallery --expect-idle old-preview` for exact Worker names the owner expects to be quiet. Check `idle_checks` even when the top ten look normal. Confirm unmatched names against deployment history. Missing telemetry or a quiet sample cannot establish retirement.
+
+A retired URL can share a busy Worker. Check that path separately, follow redirects, and identify remaining media, schedules and service bindings. Record what still runs, what depends on it and the safest reversible test. Distinguish an unexpected workload from an avoidable charge. A request count alone proves neither the owner's intent nor the amount saved.
+
 ## Reconcile the bill
 
 1. Separate paid invoices, credits, manual top-ups, recurring fees and posted usage. Verify fixed fees and renewal intervals against the invoice. Missing invoice amounts need inspection. Never add policy balances to usage charges.

@@ -63,6 +63,29 @@ def workers(rows):
     return sorted(out, key=lambda i: -i["standard_usd_before_allowances"])
 
 
+def idle_checks(report, names):
+    """Compare explicit expectations with all events, including low-volume jobs."""
+    gaps = report["gaps"]
+    partial = report.get("workers") is None or any(
+        key in gaps for key in ("workers", "workersInvocationsAdaptive")
+    )
+    checks = []
+    for name in dict.fromkeys(names):
+        events = [row for row in report.get("workers") or []
+                  if row["scriptName"] == name and
+                  (row["requests"] or row["cpu_ms"] or row["errors"])]
+        if events:
+            status = "activity_detected"
+        elif partial:
+            status = "unknown"
+        elif name not in (report.get("scripts") or []):
+            status = "unverified_name"
+        else:
+            status = "no_activity_observed"
+        checks.append(dict(script=name, status=status, events=events))
+    return checks
+
+
 def summary(report):
     """Give the reader a small first view without printing identifiers or paths."""
     lines = [
@@ -93,6 +116,13 @@ def summary(report):
             )
     else:
         lines.append("No Worker samples returned")
+    for check in report.get("idle_checks", []):
+        lines.append(f"Expected idle  {check['script']}  {check['status']}")
+        for event in check["events"]:
+            lines.append(
+                f"  {event['eventType']}  requests={event['requests']:,}  "
+                f"{event['cpu_ms']} ms CPU  {event['errors']:,} errors"
+            )
     for key, reason in sorted(report["gaps"].items()):
         lines.append(f"Gap  {key} — {reason}")
     return "\n".join(
@@ -122,7 +152,13 @@ def main():
         "--host",
         help="Optional owned hostname for path breakdown, last 24h of window at most",
     )
+    p.add_argument(
+        "--expect-idle", action="append", metavar="SCRIPT",
+        help="Flag observed activity for an exact Worker name (repeatable)",
+    )
     args = p.parse_args()
+    if any(not name.strip() for name in args.expect_idle or []):
+        p.error("Expected a non-empty Worker name")
     now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
     end = (
         datetime.strptime(args.end, "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
@@ -407,6 +443,8 @@ def main():
         gaps=gaps,
         **results,
     )
+    if args.expect_idle:
+        report["idle_checks"] = idle_checks(report, args.expect_idle)
     print(summary(report) if args.summary else json.dumps(report, indent=2))
 
 

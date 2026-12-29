@@ -14,8 +14,8 @@
 Copy the block below into a coding agent that can read GitHub and run Python locally. You can try it before installing the skill. Keep credentials in your environment and check how your agent handles private output.
 
 ```text
-Use Cloudflare Cost Audit v1.0.0 from
-https://github.com/loftwah/cloudflare-cost-audit/tree/v1.0.0
+Use Cloudflare Cost Audit v1.1.0 from
+https://github.com/loftwah/cloudflare-cost-audit/tree/v1.1.0
 Review the skill and collector first. Confirm the account with me.
 Use only existing, authorised read access. Never ask me to paste secrets.
 Keep raw reports local. Make no changes.
@@ -24,6 +24,9 @@ What drove my Cloudflare bill? Separate fixed fees, posted usage and
 estimates. Tell me how current each meter is and what you couldn't read.
 Rank Workers by CPU and requests. Trace the biggest cost to a route
 if the evidence allows. Check old URLs and redirect destinations.
+Compare projects I thought had stopped with observed traffic and scheduled
+jobs. Use --expect-idle for known quiet Workers. Flag missing evidence and
+check what still depends on each project before recommending cuts.
 
 Give me the safest first fix, what it could break and how to measure
 the result across both ends of the redirect. Stop before applying it.
@@ -69,6 +72,18 @@ python3 skills/cloudflare-cost-audit/scripts/audit.py --account "Example Account
 Start with account details and analytics access. Billing, product inventories and zone analytics can require separate read permissions. A **Gap** means the collector could not verify that dataset. A 403 on billing can leave Worker analytics available. Check the [billing dashboard](https://developers.cloudflare.com/billing/manage/billable-usage/) before granting more access.
 
 For an existing, authorised Global API key setup, `--auth key` reads `CLOUDFLARE_API_EMAIL` and `CLOUDFLARE_API_KEY`. The CLI never switches credentials automatically.
+
+## Check a project you thought had stopped
+
+Give the audit the exact names of Workers you expect to be idle. It checks every returned event, including scheduled jobs outside the top ten.
+
+```sh
+python3 skills/cloudflare-cost-audit/scripts/audit.py --account "Example Account" --expect-idle old-gallery --expect-idle old-preview --summary
+```
+
+Without `--summary`, read `idle_checks` in the JSON. Investigate `activity_detected` before making changes. Check spelling and inventory access for `unverified_name` and coverage gaps for `unknown`. A result of `no_activity_observed` covers just the selected window. Check old URLs separately when a Worker serves several projects.
+
+[Read the mistakes and Cloudflare wishlist](https://gist.github.com/loftwah/a8450c07fb835dfbaa1a6fe26f4155e7).
 
 ## Trace a route
 
@@ -116,6 +131,6 @@ Start a new session and try `Use $cloudflare-cost-audit to find what changed on 
 
 [Maestro](https://maestro.loftwah.com) lets you build and run apps on your own Cloudflare account. Try [Spin](https://spin.loftwah.com) to put a few choices on a wheel and let it pick. Spin has its own hostname and shares a Worker with Maestro. That’s why the audit lets you look at both scripts and hostnames.
 
-[Get the cover art on Maestro Share](https://maestro.loftwah.com/share?tag=cloudflare-cost-audit) · [Download v1.0.0](https://github.com/loftwah/cloudflare-cost-audit/releases/tag/v1.0.0)
+[Get the cover art on Maestro Share](https://maestro.loftwah.com/share?tag=cloudflare-cost-audit) · [Download v1.1.0](https://github.com/loftwah/cloudflare-cost-audit/releases/tag/v1.1.0)
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT licence](LICENSE)
